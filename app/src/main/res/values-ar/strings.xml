@@ -299,6 +299,7 @@
 	<string name="import_from_file">استيراد من ملف</string>
 	<string name="import_result">تم الاستيراد: %1$d، تم التخطي: %2$d</string>
 	<string name="error_importing_file">يتعذر استيراد الملف</string>
+	<string name="import_confirm">عمليات المسح المراد استيرادها: %1$d\nموجودة في السجل أو غير قابلة للقراءة: %2$d</string>
 	<string name="rotate_image_cw">تدوير الصورة باتجاه عقارب الساعة</string>
 	<string name="toggle_free_rotation">تبديل التدوير الحر</string>
 	<string name="pick_file">اختر ملف</string>

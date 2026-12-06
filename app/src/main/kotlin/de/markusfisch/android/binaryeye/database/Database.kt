@@ -223,6 +223,20 @@ class Database {
 		}
 	}
 
+	// Returns the scans importScans() would insert, without writing.
+	// Repeated scans within the list are kept only once, like
+	// importScans() does when it sees its own earlier inserts.
+	fun filterNewScans(scans: List<Scan>): List<Scan> {
+		val seen = HashSet<String>()
+		return scans.filter { seen.add(it.importKey()) && !hasScan(it) }
+	}
+
+	private fun Scan.importKey() = listOf(
+		dateTime,
+		format.name,
+		text.ifEmpty { raw?.toHexString() ?: "" }
+	).joinToString("\u0000")
+
 	// CSV and JSON exports write binary content as hex text, so a
 	// text scan also matches a binary scan with the same hex value.
 	private fun hasScan(scan: Scan): Boolean {

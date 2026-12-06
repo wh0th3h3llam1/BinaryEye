@@ -194,10 +194,64 @@ class ImportTest {
 		assertEquals(2, storedScans().size)
 	}
 
-	private fun import(bytes: ByteArray) = db.importHistory(
+	@Test
+	fun previewWritesNothing() {
+		db.importScans(textScans)
+		val json = db.getScansDetailed().use { it.exportJson() }!!
+		db.removeScans()
+
+		val preview = preview(json.toByteArray())
+
+		assertEquals(2, preview?.scans?.size)
+		assertEquals(0, preview?.skipped)
+		assertEquals(0, storedScans().size)
+	}
+
+	@Test
+	fun previewCountsRepeatedRowsOnce() {
+		val row = """{"_datetime": "2026-01-01 00:00:00:000",
+			"format": "QRCode", "content": "twice"}"""
+
+		val preview = preview("[$row, $row]".toByteArray())
+		val result = import("[$row, $row]".toByteArray())
+
+		assertEquals(1, preview?.scans?.size)
+		assertEquals(1, preview?.skipped)
+		assertEquals(1, result?.imported)
+		assertEquals(1, result?.skipped)
+	}
+
+	@Test
+	fun previewMatchesImport() {
+		db.importScans(textScans.take(1))
+		val csv = """pinned,_datetime,format,name,content
+			|"1","2026-01-02 03:04:05:006","QRCode",,"Line one
+			|Line ""two"", with; delimiters"
+			|"0","2026-02-01 00:00:00:000","QRCode",,"new"
+			|"0","2026-02-01 00:00:00:000","Nope",,"bad"
+			|""".trimMargin()
+
+		val preview = preview(csv.toByteArray())
+		val result = import(csv.toByteArray())
+
+		assertEquals(listOf("new"), preview?.scans?.map { it.text })
+		assertEquals(2, preview?.skipped)
+		assertEquals(preview?.scans?.size, result?.imported)
+		assertEquals(preview?.skipped, result?.skipped)
+	}
+
+	private class Outcome(val imported: Int, val skipped: Int)
+
+	private fun preview(bytes: ByteArray) = db.previewImport(
 		bytes.inputStream(),
 		files.root
 	)
+
+	// What the history screen does after the user confirms.
+	private fun import(bytes: ByteArray): Outcome? = preview(bytes)?.let {
+		val imported = db.importScans(it.scans)
+		Outcome(imported, it.skipped + it.scans.size - imported)
+	}
 
 	private fun storedScans(): List<Scan> = db.getScansDetailed().use {
 		val scans = mutableListOf<Scan>()

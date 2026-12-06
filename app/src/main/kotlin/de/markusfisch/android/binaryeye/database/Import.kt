@@ -11,18 +11,21 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 
-class ImportResult(val imported: Int, val skipped: Int)
+// Scans that are not in the history yet, and how many rows were left out
+// because they are already there or cannot be read.
+class ImportPreview(val scans: List<Scan>, val skipped: Int)
 
 internal class ParsedScans(val scans: List<Scan>, val invalid: Int)
 
 // Reads a file written by any of the history export options.
-fun Database.importHistory(
+// Writes nothing; pass the scans to importScans() to save them.
+fun Database.previewImport(
 	inputStream: InputStream,
 	tempDir: File
-): ImportResult? = try {
+): ImportPreview? = try {
 	readScans(inputStream.readBytes(), tempDir)?.let {
-		val imported = importScans(it.scans)
-		ImportResult(imported, it.invalid + it.scans.size - imported)
+		val newScans = filterNewScans(it.scans)
+		ImportPreview(newScans, it.invalid + it.scans.size - newScans.size)
 	}
 } catch (_: IOException) {
 	null
