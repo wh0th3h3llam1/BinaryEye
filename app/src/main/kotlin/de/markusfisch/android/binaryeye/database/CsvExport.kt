@@ -83,17 +83,17 @@ private fun Cursor.toCsvRecord(
 }.toByteArray()
 
 private fun String.quoteAndEscape(): String {
+	val prefix = if (needsFormulaGuard()) "'" else ""
+	val escaped = replace("\"", "\"\"")
+	return "\"$prefix$escaped\""
+}
+
+// Spreadsheets would run values starting with these as formulas.
+internal fun String.needsFormulaGuard(): Boolean {
 	val first = firstOrNull()
 	val formulaStart = trimStart().firstOrNull()
-	val prefix = if (first == '\t' || first == '\r' || first == '\n' ||
+	return first == '\t' || first == '\r' || first == '\n' ||
 		formulaStart == '=' || formulaStart == '+' || formulaStart == '-' ||
 		formulaStart == '@' || formulaStart == '＝' || formulaStart == '＋' ||
 		formulaStart == '－' || formulaStart == '＠'
-	) {
-		"'"
-	} else {
-		""
-	}
-	val escaped = replace("\"", "\"\"")
-	return "\"$prefix$escaped\""
 }

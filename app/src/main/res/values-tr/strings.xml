@@ -280,6 +280,9 @@
 	<string name="export_json">JSON olarak dışa aktar</string>
 	<string name="export_database">SQLite veri tabanı olarak dışa aktar</string>
 	<string name="saved_in_downloads">İndirilenlere kaydedildi</string>
+	<string name="import_from_file">Dosyadan içe aktar</string>
+	<string name="import_result">İçe aktarılan: %1$d, atlanan: %2$d</string>
+	<string name="error_importing_file">Dosya içe aktarılamadı</string>
 	<string name="rotate_image_cw">Görüntüyü saat yönünde döndür</string>
 	<string name="toggle_free_rotation">Serbest dönüşü değiştir</string>
 	<string name="pick_file">Dosya seç</string>

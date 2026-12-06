@@ -5,6 +5,7 @@ import android.app.SearchManager
 import android.content.Context
 import android.database.Cursor
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
@@ -15,6 +16,7 @@ import android.view.MenuItem
 import android.view.View
 import android.widget.EditText
 import android.widget.ListView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.view.ActionMode
 import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.SwitchCompat
@@ -32,6 +34,7 @@ import de.markusfisch.android.binaryeye.content.shareText
 import de.markusfisch.android.binaryeye.database.Database
 import de.markusfisch.android.binaryeye.database.exportCsv
 import de.markusfisch.android.binaryeye.database.exportJson
+import de.markusfisch.android.binaryeye.database.importHistory
 import de.markusfisch.android.binaryeye.io.askForFileName
 import de.markusfisch.android.binaryeye.io.toSaveResult
 import de.markusfisch.android.binaryeye.view.lockStatusBarColor
@@ -45,6 +48,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 class HistoryActivity : AbstractBaseActivity() {
 	private lateinit var useHistorySwitch: SwitchCompat
@@ -54,6 +58,13 @@ class HistoryActivity : AbstractBaseActivity() {
 
 	private val parentJob = Job()
 	private val scope = CoroutineScope(Dispatchers.IO + parentJob)
+	private val pickImportFile = registerForActivityResult(
+		ActivityResultContracts.OpenDocument()
+	) { uri ->
+		if (uri != null) {
+			importFromFile(uri)
+		}
+	}
 	private val actionModeCallback = object : ActionMode.Callback {
 		override fun onCreateActionMode(
 			mode: ActionMode,
@@ -244,6 +255,12 @@ class HistoryActivity : AbstractBaseActivity() {
 
 			R.id.export_history -> {
 				askToExportToFile()
+				true
+			}
+
+			R.id.import_history -> {
+				// The file type is detected from its content.
+				pickImportFile.launch(arrayOf("*/*"))
 				true
 			}
 
@@ -448,6 +465,37 @@ class HistoryActivity : AbstractBaseActivity() {
 				}.toSaveResult()
 				withContext(Dispatchers.Main) {
 					ac.toast(message)
+				}
+			}
+		}
+	}
+
+	private fun importFromFile(uri: Uri) {
+		scope.launch {
+			val ac = this@HistoryActivity
+			progressView.useVisibility {
+				val result = try {
+					ac.contentResolver.openInputStream(uri)?.use {
+						db.importHistory(it, ac.cacheDir)
+					}
+				} catch (_: IOException) {
+					null
+				} catch (_: SecurityException) {
+					null
+				}
+				withContext(Dispatchers.Main) {
+					if (result == null) {
+						ac.toast(R.string.error_importing_file)
+					} else {
+						ac.toast(
+							ac.getString(
+								R.string.import_result,
+								result.imported,
+								result.skipped
+							)
+						)
+						updateAndClearFilter()
+					}
 				}
 			}
 		}
